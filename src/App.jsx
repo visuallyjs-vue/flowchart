@@ -1,75 +1,84 @@
-import {
-    ControlsComponent,
-    DiagramComponent, DiagramPaletteComponent,
-    MiniviewComponent,
-    DiagramProvider,
-    ExportControlsComponent
-} from "@visuallyjs/browser-ui-react";
-import {
-    FLOWCHART_SHAPES, BASIC_SHAPES,
-    CONNECTOR_TYPE_ORTHOGONAL,
-    FlowchartBasicEdgeMappings
-} from "@visuallyjs/browser-ui"
+import { defineComponent, computed } from 'vue';
+import { ControlsComponent, SurfaceComponent, ShapePaletteComponent, MiniviewComponent, SurfaceProvider, ExportControlsComponent } from "@visuallyjs/browser-ui-vue";
+import { FLOWCHART_SHAPES, BASIC_SHAPES, CONNECTOR_TYPE_ORTHOGONAL, FlowchartBasicEdgeMappings } from "@visuallyjs/browser-ui";
 import FlowchartInspector from "./Inspector.jsx";
-import {useRef} from "react";
-
-const imageDimensions = [
-    {width:3000}, {width:1200}, {width:800}
-]
-
-function App({url, hidePalette, hideInspector}) {
-
-    const d = useRef(null)
-
-    const edgePropertyMappings = useRef(FlowchartBasicEdgeMappings({lineThickness:true}))
-
-    const diagramOptions = {
-        zoomToFit: true,
-        shapes:[FLOWCHART_SHAPES, BASIC_SHAPES],
-        edges: {
-            avoidVertices: true,
-            propertyMappings: edgePropertyMappings.current,
-            allowUnattached: true,
-            connector: {
-                type: CONNECTOR_TYPE_ORTHOGONAL,
-                options: {
-                    cornerRadius: 10
-                }
-            },
-            showLabels: true
-        },
-        cells: {
-            rotationStops: 4,
-        },
-        grid: {
-            size: {
-                width: 50,
-                height: 50
-            }
-        },
-        lasso: true,
-        beforeStartConnect: () => {
-            return {markers: "targetArrow"}
+import MermaidModal from "./MermaidModal.jsx";
+const imageDimensions = [{
+  width: 3000
+}, {
+  width: 1200
+}, {
+  width: 800
+}];
+const paletteIconSize = {
+  width: 48,
+  height: 36
+};
+const App = defineComponent({
+  name: "App",
+  inheritAttrs: false,
+  props: ["url", "hidePalette", "hideInspector"],
+  setup(props) {
+    const diagramOptions = computed(() => ({
+      zoomToFit: true,
+      grid: {
+        size: {
+          width: 50,
+          height: 50
         }
-    }
-
-    return <div className="vjs-flowchart">
-        <DiagramProvider>
-            {hideInspector !== true && <FlowchartInspector/>}
-            <div className="vjs-flowchart-canvas">
-                <DiagramComponent options={diagramOptions} url={url} ref={d}>
-                    <ControlsComponent/>
-                    <ExportControlsComponent imageOptions={{dimensions:imageDimensions}}/>
-                    <MiniviewComponent className="vjs-flowchart-miniview"/>
-                </DiagramComponent>
+      },
+      edges: {
+        showLabels: true,
+        avoidVertices: true,
+        propertyMappings: FlowchartBasicEdgeMappings({
+          lineThickness: true
+        }),
+        allowUnattached: true,
+        connector: {
+          type: CONNECTOR_TYPE_ORTHOGONAL,
+          options: {
+            cornerRadius: 10
+          }
+        }
+      },
+      profile: {
+        type: "diagram",
+        lasso: true,
+        cells: {
+          rotationStops: 4
+        }
+      },
+      vertices: {
+        shapes: {
+          sets: [FLOWCHART_SHAPES, BASIC_SHAPES]
+        }
+      }
+    }));
+    const modelOptions = computed(() => ({
+      beforeStartConnect: () => ({
+        markers: "targetArrow"
+      })
+    }));
+    return () => <div class="vjs-flowchart">
+        <SurfaceProvider>{() => <>
+            {props.hideInspector !== true && <FlowchartInspector />}
+            <div class="vjs-flowchart-canvas">
+                <SurfaceComponent options={diagramOptions.value} modelOptions={modelOptions.value} url={props.url}>{() => <>
+                    <ControlsComponent />
+                    <ExportControlsComponent imageOptions={{
+                  dimensions: imageDimensions
+                }} />
+                    <MermaidModal />
+                    <MiniviewComponent class="vjs-flowchart-miniview" />
+                </>}</SurfaceComponent>
             </div>
-            {hidePalette !== true && <div className="vjs-flowchart-palette">
-                <DiagramPaletteComponent/>
+            {props.hidePalette !== true && <div class="vjs-flowchart-palette">
+                <ShapePaletteComponent iconSize={paletteIconSize} showLabels={true} allowDropOnEdge={true} />
             </div>}
 
 
-        </DiagramProvider>
-    </div>
-}
-
-export default App
+        </>}</SurfaceProvider>
+    </div>;
+  }
+});
+export default App;
